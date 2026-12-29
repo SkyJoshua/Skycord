@@ -7,7 +7,10 @@ on:
 permissions:
   contents: write
 
-concurrency: build
+# A newer push stops the build before it.
+concurrency:
+  group: build
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -31,10 +34,11 @@ jobs:
           ./build.sh
           rm -f skycord.keystore
       # Raising "version" in core/config.json makes a new release, which the app then tells people about.
+      # The commit's description becomes the release notes shown in the popup.
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=v$(node -p 'require("./core/config.json").version')
           if gh release view "$tag" > /dev/null 2>&1; then echo "$tag is already released"; exit 0; fi
-          gh release create "$tag" out/Skycord.apk --target "$GITHUB_SHA" --title "Skycord $tag" --generate-notes
+          gh release create "$tag" out/Skycord.apk --target "$GITHUB_SHA" --title "Skycord $tag" --notes "$(git log -1 --format=%b)"
