@@ -6,8 +6,8 @@ Not made by or connected to Discord. Modified clients break Discord's terms of s
 
 ## Install
 
-1. Download `Skycord.apks` from [Releases](../../releases/latest).
-2. Open it with a split APK installer, such as SAI.
+1. Download `Skycord.apk` from [Releases](../../releases/latest).
+2. Open it, and allow your browser or file manager to install apps if Android asks.
 
 It installs next to the normal Discord app. Needs a 64-bit ARM phone with Android 9 or newer.
 
@@ -39,4 +39,4 @@ On GitHub, every push to `main` is built. To make a release, raise `version` in 
 
 ## Credits
 
-Uses [LSPatch](https://github.com/JingMatrix/LSPatch) to load into Discord.
+Uses [LSPatch](https://github.com/JingMatrix/LSPatch) to load into Discord, and [APKEditor](https://github.com/REAndroid/APKEditor) to join its split APKs into one.

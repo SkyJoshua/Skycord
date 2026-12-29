@@ -32,19 +32,16 @@ MOD=$W/loader.apk
 "$BT/apksigner" sign --ks skycord.keystore --ks-pass pass:skycord "$MOD"
 
 "$JAVA_HOME/bin/javac" -cp tools/lspatch.jar -d "$W/cls" tools/RenameManifest.java
-patch_one() {
-  local n; n=$(basename "$1" .apk); mkdir -p "$W/$n"
-  cp "$1" "$W/$n.zip"
-  unzip -qo "$1" AndroidManifest.xml -d "$W/$n"
-  "$JAVA_HOME/bin/java" -cp "tools/lspatch.jar:$W/cls" RenameManifest "$W/$n/AndroidManifest.xml" "$W/$n/new.xml" "$PKG" "$LABEL"
-  mv "$W/$n/new.xml" "$W/$n/AndroidManifest.xml"
-  (cd "$W/$n" && zip -q "../$n.zip" AndroidManifest.xml)
-  "$BT/zipalign" -f -P 16 4 "$W/$n.zip" "$W/apk/$n.apk"
-  "$BT/apksigner" sign --ks skycord.keystore --ks-pass pass:skycord "$W/apk/$n.apk"
-}
-pids=(); for a in discord/*.apk; do patch_one "$a" & pids+=($!); done
-for p in "${pids[@]}"; do wait "$p"; done
-"$JAVA_HOME/bin/java" -jar tools/lspatch.jar "$W"/apk/*.apk -o "$OUT" -l 2 -f ${DEV:+-d} -m "$MOD" -k skycord.keystore skycord skycord skycord 2>&1 | grep -v '^WARNING' | tail -5
+# Discord comes in four parts. One merged APK installs with a tap.
+"$JAVA_HOME/bin/java" -jar tools/apkeditor.jar m -i discord -o "$W/Skycord.zip" > "$W/merge.log" 2>&1 || { cat "$W/merge.log" >&2; exit 1; }
+unzip -qo "$W/Skycord.zip" AndroidManifest.xml -d "$W"
+"$JAVA_HOME/bin/java" -cp "tools/lspatch.jar:$W/cls" RenameManifest "$W/AndroidManifest.xml" "$W/new.xml" "$PKG" "$LABEL"
+mv "$W/new.xml" "$W/AndroidManifest.xml"
+(cd "$W" && zip -q Skycord.zip AndroidManifest.xml)
+"$BT/zipalign" -f -P 16 4 "$W/Skycord.zip" "$W/apk/Skycord.apk"
+"$BT/apksigner" sign --ks skycord.keystore --ks-pass pass:skycord "$W/apk/Skycord.apk"
+"$JAVA_HOME/bin/java" -jar tools/lspatch.jar "$W/apk/Skycord.apk" -o "$OUT" -l 2 -f ${DEV:+-d} -m "$MOD" -k skycord.keystore skycord skycord skycord 2>&1 | grep -v '^WARNING' | tail -5
+mv "$OUT"/*.apk "$OUT/Skycord.apk"
 rm -rf "$W"; ls -la "$OUT"
-[ "${1:-}" = --install ] && adb install-multiple -r "$OUT"/*.apk
+[ "${1:-}" = --install ] && adb install -r "$OUT/Skycord.apk"
 exit 0
