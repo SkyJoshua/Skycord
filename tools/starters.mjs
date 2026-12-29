@@ -1,18 +1,23 @@
-// Prints the plugins to build in, from recovered/ and plugins/. Neither folder is in the repo, so GitHub builds have none.
+// Prints the plugins to build in, from plugins/. That folder isn't in the repo, so GitHub builds have none.
 import { fixLoops } from "../core/compile.mjs";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const at = p => new URL("../" + p, import.meta.url), list = p => existsSync(at(p)) ? readdirSync(at(p)) : [];
 const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Where each one's settings were when they were all one plugin.
+const from = {
+  "staff-tags": ["staffTags", "useWordTags", "useRoleColor"], translate: ["translate", "translateTo"], "first-message": ["firstMessage"],
+  "chat-timestamps": ["timestamps", "timeMode", "timeFormat", "timeSeparate", "timeDividers"], "timestamp-generator": ["timestampMaker", "timeButton"], "hide-gift-button": ["hideGift"],
+};
 const out = [];
-const recovered = new URL("../recovered", import.meta.url);
-for (const dir of existsSync(recovered) ? readdirSync(recovered) : []) {
-  const info = JSON.parse(read(`recovered/${dir}/info.json`)), id = slug(info.manifest.name);
-  const mine = `plugins/${id === "skyaddons" ? "sky-addons" : id}/index.js`;
-  const own = existsSync(new URL("../" + mine, import.meta.url)), code = read(own ? mine : `recovered/${dir}/index.js`);
-  if (code.length < 100) continue; // Two were already dead downloads.
-  // Must match wrappers() in core/src/compile.ts.
-  const compiled = fixLoops(`((vendetta,module,exports)=>{return ${code.trim()}\n})`);
-  const { hash, ...manifest } = info.manifest;
-  out.push({ id, manifest, code: compiled, enabled: info.enabled, link: /^https:/.test(info.id) ? info.id : undefined, kind: "feature" });
+for (const file of list("plugins").filter(f => f.endsWith(".js"))) {
+  const code = readFileSync(at("plugins/" + file), "utf8"), tag = k => code.match(new RegExp(`^// @${k}\\s+(.+)$`, "m"))?.[1].trim();
+  const id = slug(tag("name")), [on, ...keys] = from[id] ?? [];
+  out.push({
+    id, kind: tag("type") ?? "feature", enabled: true, from: on && { id: "skyaddons", on: "enabled_" + on, keys },
+    manifest: { name: tag("name"), description: tag("description"), version: tag("version"), authors: [{ name: tag("author") }], vendetta: { icon: tag("icon") } },
+    // Must match wrappers() in core/src/compile.ts.
+    code: fixLoops(`((vendetta,module,exports)=>{\n${code.trim()}\n})`),
+  });
 }
+for (const dir of list("old-plugins/recovered")) out.push({ id: slug(JSON.parse(readFileSync(at(`old-plugins/recovered/${dir}/info.json`), "utf8")).manifest.name), retired: true });
 console.log(JSON.stringify(out));

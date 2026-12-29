@@ -9,8 +9,8 @@ export interface BootData {
     android: string;
     /** Everything in Skycord's folder, by path. */
     files: Record<string, string>;
-    /** Plugins that come with Skycord, already compiled. */
-    starters: { id: string; manifest: any; code: string; enabled: boolean; link?: string; kind: "feature" | "fix"; }[];
+    /** Plugins that come with Skycord, already compiled. `from` is an older plugin to take settings from; `retired` ones get removed. */
+    starters: { id: string; manifest: any; code: string; enabled: boolean; link?: string; kind: "feature" | "fix"; from?: { id: string; on: string; keys: string[]; }; retired?: boolean; }[];
 }
 const g = globalThis as any;
 export const data: BootData = g.__skycordData;

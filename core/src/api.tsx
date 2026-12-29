@@ -41,7 +41,7 @@ const shared = lazyObject(() => ({
         findByName: f.findByName, findByNameAll: f.findByNameAll,
         findByDisplayName: f.findByDisplayName, findByDisplayNameAll: f.findByDisplayNameAll,
         findByTypeName: f.findByTypeName, findByTypeNameAll: f.findByTypeNameAll,
-        findByStoreName: f.findByStoreName,
+        findByStoreName: f.findByStoreName, findByFilePath: f.findByPath,
     },
     constants: {
         DISCORD_SERVER: "", GITHUB: "", PROXY_PREFIX: "https://vd-plugins.github.io/proxy",

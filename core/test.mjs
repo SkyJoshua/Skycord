@@ -12,7 +12,11 @@ globalThis.__skycordData = { bundle: "1", safeMode: false, files: {
   "plugins/mine/plugin.json": JSON.stringify({ manifest: { name: "mine" }, enabled: true, kind: "fix", hash: "x" }),
   "plugins/mine/index.js": "((vendetta,module,exports)=>{return {onLoad(){vendetta.plugin.storage.runs=(vendetta.plugin.storage.runs||0)+1}}\n})",
   "plugins/mine/storage.json": '{"runs":4}',
-}, starters: [starter("good", "{onLoad(){globalThis.goodRan=true}}"), starter("bad", "{onLoad(){throw new Error('nope')}}"), starter("off", "{onLoad(){globalThis.offRan=true}}", false)] };
+  "starters.json": '{"old":"h1","edited":"h1"}', "plugins/old/storage.json": '{"on_a":true,"on_b":false,"colour":"red"}',
+  ...Object.fromEntries(["old", "edited", "uploaded"].flatMap(id => [[`plugins/${id}/plugin.json`, JSON.stringify({ manifest: { name: id }, enabled: true, kind: "feature", hash: id === "edited" ? "h2" : "h1" })], [`plugins/${id}/index.js`, "((vendetta,module,exports)=>{return {}\n})"]])),
+}, starters: [starter("good", "{onLoad(){globalThis.goodRan=true}}"), starter("bad", "{onLoad(){throw new Error('nope')}}"), starter("off", "{onLoad(){globalThis.offRan=true}}", false),
+  { ...starter("a", "{}"), from: { id: "old", on: "on_a", keys: ["colour", "size"] } }, { ...starter("b", "{}"), from: { id: "old", on: "on_b", keys: [] } },
+  ...["old", "edited", "uploaded", "never"].map(id => ({ id, retired: true }))] };
 const { outputFiles } = await build({ stdin: { contents: `export * as m from "./src/modules"; export * as f from "./src/find"; export * as p from "./src/patcher"; export * as s from "./src/storage"; export * as pl from "./src/plugins"; export * as c from "./src/compile"; export * as t from "./src/tree"; export * as u from "./src/updates";`, resolveDir: import.meta.dirname }, bundle: true, write: false, format: "iife", globalName: "core", target: "es2020", define: { __CONFIG__: '{"version":"1.0.0","repo":""}' } });
 const { m, f, p, s, pl, c, t, u } = (0, eval)(outputFiles[0].text + ";core");
 let n = 0; const test = async (name, run) => { await run(); n++; console.log("ok  " + name); };
@@ -63,6 +67,9 @@ await test("starts plugins, isolates a broken one, keeps settings", async () => 
   assert.ok(globalThis.goodRan); assert.equal(globalThis.offRan, undefined);
   assert.equal(get("bad").error, "nope"); assert.equal(get("bad").running, undefined);
   assert.equal(get("mine").storage.runs, 5);
+  assert.deepEqual([get("a").enabled, get("b").enabled, get("a").storage.colour, "size" in get("a").storage], [true, false, "red", false]);
+  assert.deepEqual(["old", "edited", "uploaded", "never"].map(id => pl.plugins.has(id)), [false, true, true, false]);
+  assert.ok(calls.some(x => x.method === "remove" && x.args[0] === "plugins/old/"));
   await new Promise(r => setTimeout(r, 400));
   const saved = Object.fromEntries(calls.filter(x => x.method === "write").map(x => x.args));
   assert.equal(saved["plugins/mine/storage.json"], '{"runs":5}'); assert.ok(saved["plugins/good/index.js"] && saved["starters.json"]);

@@ -157,10 +157,20 @@ export function startAll() {
     }
     // Starter plugins are added once. Later builds update them unless they were replaced or removed.
     for (const s of data.starters) {
+        if (s.retired) continue;
         const mine = plugins.get(s.id), now = hash(s.code), before = starterHashes[s.id];
         if (before === now || (before && mine?.hash !== before)) continue;
         starterHashes[s.id] = now;
-        put({ ...s, compiled: s.code, hash: now }, s.enabled, false);
+        const parent = !before && !mine && s.from ? plugins.get(s.from.id) : undefined;
+        const p = put({ ...s, compiled: s.code, hash: now }, parent ? parent.enabled && parent.storage[s.from!.on] !== false : s.enabled, false);
+        if (parent) for (const key of s.from!.keys) if (parent.storage[key] !== undefined) p.storage[key] = parent.storage[key];
+    }
+    // Ones the user replaced with their own copy stay.
+    for (const { id, retired } of data.starters) {
+        const old = plugins.get(id), before = starterHashes[id];
+        if (!retired || !before) continue;
+        delete starterHashes[id];
+        if (old?.hash === before) remove(old).catch(e => logger.error(`${id} was not removed:`, e));
     }
     if (data.safeMode) return logger.warn("Safe mode: plugins were not started");
     for (const p of plugins.values()) if (p.enabled) start(p);
