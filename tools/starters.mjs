@@ -19,5 +19,9 @@ for (const file of list("plugins").filter(f => f.endsWith(".js"))) {
     code: fixLoops(`((vendetta,module,exports)=>{\n${code.trim()}\n})`),
   });
 }
-for (const dir of list("old-plugins/recovered")) out.push({ id: slug(JSON.parse(readFileSync(at(`old-plugins/recovered/${dir}/info.json`), "utf8")).manifest.name), retired: true });
+for (const dir of list("old-plugins/recovered")) {
+  const id = slug(JSON.parse(readFileSync(at(`old-plugins/recovered/${dir}/info.json`), "utf8")).manifest.name);
+  // A remade plugin with the same name replaces the old one instead.
+  if (!out.some(p => p.id === id)) out.push({ id, retired: true });
+}
 console.log(JSON.stringify(out));

@@ -26,6 +26,17 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-35" > /dev/null
       - name: Test
         run: cd core && npm ci --no-audit --no-fund && npm run check && npm test
+      # Discord's files are kept until core/config.json names another version.
+      - id: version
+        run: echo "discord=$(node -p 'require("./core/config.json").discord')" >> "$GITHUB_OUTPUT"
+      - id: saved
+        uses: actions/cache/restore@v4
+        with: { path: discord, key: "discord-${{ steps.version.outputs.discord }}" }
+      - name: Get Discord
+        run: ./tools/get-discord.sh
+      - if: steps.saved.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: discord, key: "discord-${{ steps.version.outputs.discord }}" }
       - name: Build
         env:
           SKYCORD_KEYSTORE: ${{ secrets.SKYCORD_KEYSTORE }}
