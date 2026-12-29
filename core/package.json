@@ -1,0 +1,7 @@
+{
+  "name": "skycord-core",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "tsc -p .", "test": "node test.mjs" },
+  "devDependencies": { "@babel/standalone": "7.28.4", "esbuild": "0.20.2", "typescript": "5.9.3" }
+}

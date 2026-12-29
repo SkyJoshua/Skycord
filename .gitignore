@@ -1,0 +1,23 @@
+# Private: anyone with this key can sign updates for Skycord
+*.keystore
+*.keystore.txt
+
+# Discord's own files, downloaded by tools/get-discord.sh
+discord/
+
+# Build output
+node_modules/
+core/dist/
+.work*/
+out*/
+*.apks
+
+# The old Revenge-based version
+.sdk/
+bundle/
+loader/
+UPSTREAM.txt
+
+# Plugins are kept on this PC only. Local builds include them, GitHub builds start with none.
+plugins/
+recovered/
